@@ -23,8 +23,8 @@
 - If it reaches you, you lose a heart and the bottom four rows are cleared.
 - You start with three hearts and can hold up to five.
 - Armoured gunships take three hits.
-- The grid speeds up every 250 points, up to a limit.
-- After every 16 waves, clear the field to face a boss: Carrier, Twin Lance, then Dreadnought. Each round they are tougher and fire faster.
+- The grid speeds up every 400 points, up to a limit.
+- After every 40 waves, clear the field to face a boss: Carrier, Twin Lance, then Dreadnought. Each round they are tougher and fire faster.
 - A boss shot costs a heart. Beating a boss gives bonus points and a heart.
 - Ten quick hits in a row give a 10 point bonus and a buzz.
 
@@ -36,7 +36,7 @@ Shoot them to use them. One of each appears every 10 rows outside boss fights.
 | Power-up | Effect |
 |---|---|
 | Heart | One extra heart |
-| Three bars | Double, then triple fire for about 8 seconds |
+| Three bars | Triple fire for about 8 seconds (the ship normally fires two shots) |
 | Vertical cross | Laser for 1.5 seconds that chips the nearest block above the ship |
 | Snowflake | Freezes the grid for 5 seconds |
 | Bomb (four hits) | Clears the 5×5 area around it |

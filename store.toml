@@ -1,6 +1,6 @@
 name = "CMF Battle Galactica"
 summary = "A relaxing dot-matrix space shooter: carve a path through the grid before it reaches you."
-version = "1.1.0"
+version = "1.2.0"
 author = "Fawzy"
 screenshots = ["shots/playing.png", "shots/resume.png", "shots/leaderboard.png", "shots/start.png"]
 custom_ui = "game"

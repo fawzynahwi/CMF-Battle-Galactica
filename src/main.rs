@@ -8,15 +8,17 @@ cmf_wp2_app::app_icon!();
 
 // Tuning
 const FRAME: u32 = 33; // ms
+const GUNS: i32 = 2; // shots side by side without a power-up
+const GLIDE: i32 = 12; // fastest the ship slides, px per frame
 const FALL: i32 = 5; // grid speed at the start, 1/16 px per frame
-const FALL_STEP: u32 = 250; // points for each step faster
-const FALL_EXTRA: u32 = 6; // most steps added to FALL
-const BOSS_EVERY: u32 = 16; // waves (rows) between bosses
+const FALL_STEP: u32 = 400; // points for each step faster
+const FALL_EXTRA: u32 = 4; // most steps added to FALL
+const BOSS_EVERY: u32 = 40; // waves (rows) between bosses
 const SHAKE: i32 = 2200; // jolt that counts towards a shake, mg
 const SHAKES: u32 = 4; // jolts needed to end the run
 const SHAKE_WINDOW: u32 = 1200; // ms they must fit in
 const FALL_FAST: i32 = 26; // when the screen is nearly clear
-const STEP: i32 = 26; // px per crown click: one column
+const STEP: i32 = 13; // px per crown click: half a column
 const BUZZ: u16 = 500; // vibration strength, 0..1000
 const BUZZ_MS: u32 = 40;
 
@@ -55,9 +57,9 @@ const SHIP_L: &[&str] = &["....W....", "....W....", "...WWW...", "...RWW...", ".
 const SHIP_R: &[&str] = &["....W....", "....W....", "...WWW...", "...WWR...", "..WWWRW..", ".WWWWWW..", "..WW.WWWW", "...R.R..W"];
 // enemy fleet: one design per stretch between bosses
 const ENEMIES: [&[&str]; 3] = [
-    &["W..W", "WWWW", ".RR.", ".WW."], // dart
-    &["W..W", "WRRW", "WWWW", "W..W"], // fork
-    &[".WW.", "R..R", "WWWW", "W..W"], // claw
+    &[".WWWW.", "WWWWWW", "WRWWRW", "WWWWWW", ".W..W.", ".W..W."], // skull
+    &["W....W", "WWWWWW", "WRWWRW", "WWWWWW", "WW..WW", ".W..W."], // horned
+    &["..WW..", ".WWWW.", "WRWWRW", "WWWWWW", "WW..WW", "W....W"], // crawler
 ];
 // the three bosses, in turn
 const BOSSES: [&[&str]; 3] = [
@@ -109,7 +111,7 @@ const Y0: i32 = 40;
 const BW: usize = 82; // bytes per row, 4 pixels each
 const HT: usize = 392;
 const BAND: usize = 28;
-const MAX_DOTS: usize = 2200;
+const MAX_DOTS: usize = 3600;
 
 static mut PREV: [[u8; BW]; HT] = [[0; BW]; HT];
 static mut CUR: [[u8; BW]; BAND] = [[0; BW]; BAND];
@@ -119,9 +121,13 @@ static mut DIM: bool = false;
 static mut SHOWN: u8 = 0; // which message is on screen
 
 fn dot(_api: &Api, x: i32, y: i32, c: u16) {
+    push_dot(x, y, c == R, false);
+}
+
+fn push_dot(x: i32, y: i32, red: bool, small: bool) {
     unsafe {
         if COUNT < MAX_DOTS {
-            DOTS[COUNT] = x as u32 | (y as u32) << 10 | ((c == R) as u32) << 20;
+            DOTS[COUNT] = x as u32 | (y as u32) << 10 | (red as u32) << 20 | (small as u32) << 21;
             COUNT += 1;
         }
     }
@@ -146,13 +152,15 @@ fn present(api: &Api) {
             if y + 2 < 0 || y - 2 >= BAND as i32 {
                 continue;
             }
-            let v: u8 = if d >> 20 != 0 { 2 } else { 1 };
-            for dy in -2..=2i32 {
+            let v: u8 = if d & 1 << 20 != 0 { 2 } else { 1 };
+            let small = d & 1 << 21 != 0;
+            let reach = if small { 1 } else { 2i32 };
+            for dy in -reach..=reach {
                 let r = y + dy;
                 if r < 0 || r >= BAND as i32 {
                     continue;
                 }
-                let half = if dy.abs() == 2 { 1 } else { 2 };
+                let half = if small || dy.abs() == 2 { 1 } else { 2 };
                 for px in (x - half)..=(x + half) {
                     if px >= 0 && px < (BW * 4) as i32 {
                         let shift = (px % 4) * 2;
@@ -197,6 +205,19 @@ fn art(api: &Api, a: &[&str], x: i32, y: i32) {
         for (u, ch) in row.bytes().enumerate() {
             if ch != b'.' {
                 dot(api, x + u as i32 * 56 / 10, y + v as i32 * 56 / 10, if ch == b'W' { W } else { R });
+            }
+        }
+    }
+}
+
+// smaller, tighter dots, so a face fits in one cell
+fn fine(a: &[&str], cx: i32, cy: i32) {
+    for (v, row) in a.iter().enumerate() {
+        for (u, ch) in row.bytes().enumerate() {
+            if ch != b'.' {
+                let x = cx - (row.len() as i32 - 1) * 2 + u as i32 * 4;
+                let y = cy - (a.len() as i32 - 1) * 2 + v as i32 * 4;
+                push_dot(x, y, ch == b'R', true);
             }
         }
     }
@@ -299,7 +320,7 @@ struct Game {
 
 impl Game {
     fn new() -> Game {
-        let mut g = Game { rows: [[0; 11]; 14], len: 0, made: 0, off: 0, bullets: [None; 24], sx: 233, tx: 233, lives: 3, score: 0, multi: 1, multi_left: 0, tick: 0, best: 0, started: false, laser: 0, freeze: 0, streak: 0, last_hit: 0, buzz: false, booms: [(0, 0, 0); 16], next_boom: 0, lean: 0, lean_left: 0, wave: 0, bosses: 0, boss_hp: 0, boss_x: 233, boss_y: 100, boss_dir: 2, shots: [None; 12], shield: 0, banner: 0 };
+        let mut g = Game { rows: [[0; 11]; 14], len: 0, made: 0, off: 0, bullets: [None; 24], sx: 233, tx: 233, lives: 3, score: 0, multi: GUNS, multi_left: 0, tick: 0, best: 0, started: false, laser: 0, freeze: 0, streak: 0, last_hit: 0, buzz: false, booms: [(0, 0, 0); 16], next_boom: 0, lean: 0, lean_left: 0, wave: 0, bosses: 0, boss_hp: 0, boss_x: 233, boss_y: 100, boss_dir: 2, shots: [None; 12], shield: 0, banner: 0 };
         for _ in 0..6 {
             g.push();
         }
@@ -334,7 +355,7 @@ impl Game {
         } else {
             self.lean = 0;
         }
-        self.sx += turn / 2;
+        self.sx += (turn / 2).clamp(-GLIDE, GLIDE);
         for boom in self.booms.iter_mut() {
             boom.2 = boom.2.saturating_sub(1);
         }
@@ -381,7 +402,7 @@ impl Game {
         if self.multi_left > 0 {
             self.multi_left -= 1;
         } else {
-            self.multi = 1;
+            self.multi = GUNS;
         }
         if self.tick % 7 == 0 {
             for n in 0..self.multi {
@@ -406,7 +427,7 @@ impl Game {
             'hit: for j in (0..self.len).rev() {
                 for i in 0..11 {
                     let c = self.rows[j][i];
-                    if c != 0 && (x - (103 + i as i32 * 26)).abs() < 13 && (y - self.row_y(j)).abs() < 13 {
+                    if c != 0 && (x - (103 + i as i32 * 26)).abs() <= 13 && (y - self.row_y(j)).abs() < 13 {
                         self.bullets[b] = None;
                         self.hit(j, i);
                         break 'hit;
@@ -427,7 +448,7 @@ impl Game {
     }
 
     fn boss_max(&self) -> u32 {
-        (40 + self.bosses * 20).min(160)
+        (70 + self.bosses * 30).min(240)
     }
 
     fn start_boss(&mut self) {
@@ -691,7 +712,11 @@ impl Game {
         for j in 0..self.len {
             for i in 0..11 {
                 let a = match self.rows[j][i] {
-                    1 => ENEMIES[self.bosses as usize % ENEMIES.len()],
+                    1 => {
+                        let face = ENEMIES[self.bosses as usize % ENEMIES.len()];
+                        fine(face, 103 + i as i32 * 26, self.row_y(j));
+                        continue;
+                    }
                     2 => HEART,
                     3 => GUN,
                     4 => ROCK1,
@@ -1048,7 +1073,7 @@ fn main(api: &'static Api) -> i32 {
                 last_x = e.x as i32;
             }
             CROWN => {
-                // from the nearest column, so a click after dragging still lines up
+                // from the nearest half column, so a click after dragging still lines up
                 let column = (g.tx - 103 + STEP / 2) / STEP;
                 g.tx = (103 + (column + e.delta as i32) * STEP).clamp(103, 363);
                 if api.vibrate(BUZZ, 31) == 0 {
