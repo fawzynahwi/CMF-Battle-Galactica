@@ -16,20 +16,22 @@
 - **Start:** tap
 - **Move:** drag, or turn the crown (short vibration per click)
 - **Exit:** press the crown
-- **End the run:** reopen the game and tap **End run**
+- **End the run:** shake your wrist while playing, or reopen the game and tap **End run**
 
 ## Rules
 - Shoot a path through the grid before it reaches your ship.
 - If it reaches you, you lose a heart and the bottom four rows are cleared.
 - You start with three hearts and can hold up to five.
-- Rocks and boss blocks take more than one hit.
-- A boss shape arrives every 24 rows.
+- Armoured gunships take three hits.
+- The grid speeds up every 250 points, up to a limit.
+- After every 16 waves, clear the field to face a boss: Carrier, Twin Lance, then Dreadnought. Each round they are tougher and fire faster.
+- A boss shot costs a heart. Beating a boss gives bonus points and a heart.
 - Ten quick hits in a row give a 10 point bonus and a buzz.
 
 - Destroyed blocks burst into sparks, and the ship banks as it moves.
 
 ## Power-ups
-Shoot them to use them. One of each appears every 10 rows outside boss sections.
+Shoot them to use them. One of each appears every 10 rows outside boss fights.
 
 | Power-up | Effect |
 |---|---|

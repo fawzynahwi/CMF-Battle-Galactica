@@ -3,43 +3,48 @@ on: [push, workflow_dispatch]
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      APP: cmf-battle-galactica
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: mine
+      # the official store repo, so this builds the way a pull request will
       - uses: actions/checkout@v4
         with:
-          repository: fmctools/cmf-watch-sdk
-          path: sdkrepo
+          repository: fmctools/apps
+          path: store
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7em-none-eabi
+          components: llvm-tools
       - uses: astral-sh/setup-uv@v5
-      - name: Tools
-        run: sudo apt-get update && sudo apt-get install -y llvm
       - name: Icon renderer
         run: cargo install resvg --locked
-      - name: Add the game to the SDK
-        working-directory: sdkrepo
+      - name: Add the game to the store
         run: |
-          cp -r sdk/examples/vibration-lab sdk/examples/cmf-battle-galactica
-          cd sdk/examples/cmf-battle-galactica
-          rm -f src/lab.rs icon.svg
-          cp "$GITHUB_WORKSPACE/icon.svg" icon.svg
-          cp "$GITHUB_WORKSPACE/src/main.rs" src/main.rs
-          sed -i 's/vibration-lab/cmf-battle-galactica/g' Cargo.toml
-          cd ../..
-          python3 - <<'EOF'
-          p = 'Cargo.toml'
-          s = open(p).read()
-          if 'examples/*' not in s:
-              s = s.replace('members = [', 'members = [\n  "examples/cmf-battle-galactica",', 1)
-          open(p, 'w').write(s)
-          EOF
-      - name: Build
-        working-directory: sdkrepo/sdk
+          # the game may sit at the top of the repo or in apps/
+          SRC=mine
+          [ -f "$SRC/src/main.rs" ] || SRC="mine/apps/$APP"
+          D="store/apps/$APP"
+          rm -rf "$D"
+          mkdir -p "$D/src" "$D/shots"
+          cp "$SRC/src/main.rs" "$D/src/"
+          cp "$SRC/icon.svg" "$SRC/store.toml" "$SRC/store.md" "$D/"
+          cp "$SRC"/shots/* "$D/shots/"
+          sed "s/vibration-lab/$APP/g" store/apps/vibration-lab/Cargo.toml > "$D/Cargo.toml"
+          grep -q '^test *= *false' "$D/Cargo.toml" || sed -i '/^\[\[bin\]\]/a test = false' "$D/Cargo.toml"
+      - name: Check the listing
+        working-directory: store
+        run: scripts/store check
+      - name: Build and test
+        working-directory: store
         run: |
-          rustup target add thumbv7em-none-eabi
-          cd ..
-          scripts/build-app cmf-battle-galactica 2
+          make build APP="$APP"
+          make test APP="$APP"
       - uses: actions/upload-artifact@v4
         with:
           name: cmf-battle-galactica
-          path: sdkrepo/target/cmf-battle-galactica.wp2app
+          path: store/target/cmf-battle-galactica.wp2app
           if-no-files-found: error
