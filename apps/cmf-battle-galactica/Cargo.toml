@@ -1,0 +1,13 @@
+[package]
+name = "cmf-battle-galactica"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+cmf-wp2-app.workspace = true
+
+[[bin]]
+test = false
+name = "cmf-battle-galactica"
+bench = false
