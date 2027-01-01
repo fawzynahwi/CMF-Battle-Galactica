@@ -8,12 +8,11 @@ cmf_wp2_app::app_icon!();
 
 // Tuning
 const FRAME: u32 = 33; // ms
-const GUNS: i32 = 2; // shots side by side without a power-up
 const GLIDE: i32 = 12; // fastest the ship slides, px per frame
-const FALL: i32 = 5; // grid speed at the start, 1/16 px per frame
-const FALL_STEP: u32 = 400; // points for each step faster
-const FALL_EXTRA: u32 = 4; // most steps added to FALL
-const BOSS_EVERY: u32 = 40; // waves (rows) between bosses
+const FALL: i32 = 3; // grid speed before the first boss, 1/16 px per frame
+const BOSS_COUNT: u32 = 20; // unique bosses; after the last one the waves go on
+const KILL: u32 = 40; // points per enemy, times the stage
+const BOSS_BONUS: u32 = 5000; // times the stage
 const SHAKE: i32 = 2200; // jolt that counts towards a shake, mg
 const SHAKES: u32 = 4; // jolts needed to end the run
 const SHAKE_WINDOW: u32 = 1200; // ms they must fit in
@@ -23,7 +22,7 @@ const BUZZ: u16 = 500; // vibration strength, 0..1000
 const BUZZ_MS: u32 = 40;
 
 const CHAMPION: (&str, u32) = ("FAWZY", 5_500_000);
-const LEADERS: [(&str, u32); 5] = [("RED LEADER", 10_000), ("GOLD LEADER", 5_000), ("BLUE LEADER", 2_500), ("GREEN LEADER", 1_000), ("GREY LEADER", 500)];
+const LEADERS: [(&str, u32); 5] = [("RED LEADER", 3_000_000), ("GOLD LEADER", 1_500_000), ("BLUE LEADER", 600_000), ("GREEN LEADER", 200_000), ("GREY LEADER", 50_000)];
 const LASER: &[&str] = &["..W..", "..R..", "R.R.R", "..R..", "..W.."];
 const FREEZE: &[&str] = &["W.W.W", ".WWW.", "WWWWW", ".WWW.", "W.W.W"];
 const PLAY_ICON: &[&str] = &["X....", "XXX..", "XXXXX", "XXX..", "X...."];
@@ -55,43 +54,43 @@ const R: u16 = 0xF8C3;
 const SHIP: &[&str] = &["....W....", "....W....", "...WWW...", "...WRW...", "..WWRWW..", ".WWWWWWW.", "WWW.W.WWW", "W..R.R..W"];
 const SHIP_L: &[&str] = &["....W....", "....W....", "...WWW...", "...RWW...", "..WRWWW..", "..WWWWWW.", "WWWW.WW..", "W..R.R..."];
 const SHIP_R: &[&str] = &["....W....", "....W....", "...WWW...", "...WWR...", "..WWWRW..", ".WWWWWW..", "..WW.WWWW", "...R.R..W"];
-// enemy fleet: one design per stretch between bosses
-const ENEMIES: [&[&str]; 3] = [
-    &[".WWWW.", "WWWWWW", "WRWWRW", "WWWWWW", ".W..W.", ".W..W."], // skull
-    &["W....W", "WWWWWW", "WRWWRW", "WWWWWW", "WW..WW", ".W..W."], // horned
-    &["..WW..", ".WWWW.", "WRWWRW", "WWWWWW", "WW..WW", "W....W"], // crawler
+// enemy faces: few dots, red eyes, fangs; a new one each stage
+const ENEMIES: [&[&str]; 12] = [
+    &[".WW.", "RWWR", ".WW.", "W..W"],
+    &["W..W", "RWWR", ".WW.", ".WW."],
+    &[".WW.", "R..R", "WWWW", "W..W"],
+    &["W..W", ".WW.", "R..R", "W..W"],
+    &["WWWW", "R..R", ".WW.", "W..W"],
+    &[".WW.", "WRRW", ".WW.", "W..W"],
+    &["W..W", "WWWW", "R..R", ".WW."],
+    &["....", "RWWR", "WWWW", ".WW."],
+    &["W..W", "R..R", ".WW.", "W..W"],
+    &[".WW.", "W..W", "RWWR", "W..W"],
+    &["WWWW", ".RR.", "W..W", ".WW."],
+    &["W..W", ".RR.", "WWWW", "W..W"],
 ];
-// the three bosses, in turn
-const BOSSES: [&[&str]; 3] = [
-    // carrier
-    &[
-        "......WWWWW......",
-        "..WWWWWWWWWWWWW..",
-        "WWRWRWRWRWRWRWRWW",
-        "WWWWWWWWWWWWWWWWW",
-        "W..WWW.....WWW..W",
-        "...R.R.....R.R...",
-    ],
-    // twin lance
-    &[
-        "WW.............WW",
-        "WW.....WWW.....WW",
-        "WWW..WWWWWWW..WWW",
-        "WWWWWWRRRRRWWWWWW",
-        "WWW..WWWWWWW..WWW",
-        ".W.....WWW.....W.",
-        ".R......R......R.",
-    ],
-    // dreadnought
-    &[
-        "....WWWWWWWWW....",
-        "..WW.WWWWWWW.WW..",
-        ".WWWWWRRRRRWWWWW.",
-        "WWRRWWRWWWRWWRRWW",
-        ".WWWWWRRRRRWWWWW.",
-        "...WWWWWWWWWWW...",
-        "....R..R.R..R....",
-    ],
+// one boss per stage, never repeated: left half and middle column, mirrored when drawn
+const BOSSES: [&[&str]; 20] = [
+    &["....WWW", "..WWWWW", ".WWRWWW", "WWWWWWW", "W.W...W"],
+    &["W....WW", "WW..WWW", "WWWWWRW", ".WWWWWW", "...W..W"],
+    &["..W....", "..WWWWW", "WWWRRWW", "W.WWWWW", "W...W.W", "....R.."],
+    &["WW.....", ".WW..WW", "..WWWWW", "..WRWWW", ".WW.W.W", "WW....."],
+    &["......W", "....WWW", "..WWRWR", "WWWWWWW", "..W.W.W"],
+    &["W.W.W.W", "WWWWWWW", ".WRRWWW", "..WWWWW", "...W.W."],
+    &["...WWWW", ".WW...W", "WW.RR.W", ".WW...W", "...WWWW"],
+    &["WWW....", "W.WWWWW", "WWWWRWW", "W.WWWWW", "WWW...."],
+    &[".W.....", "..W..WW", "...WWWW", "WWWRWWW", "...WWWW", "..W..WW"],
+    &["....W.W", "...WWWW", ".WWWRRW", "WWWWWWW", "WW.W..W", "W......"],
+    &["WWWWWWW", "W..R..W", "WWWWWWW", "..W...W", "..R...R"],
+    &["......W", ".....WW", "....WRW", "...WWWW", ".WWWWWW", "WW..W.W"],
+    &["WW..WWW", "WWWWW.W", "..WRWWW", "WWWWW.W", "WW..WWW"],
+    &["..WWW..", ".W...WW", "W..R.WW", ".W...WW", "..WWW.."],
+    &["W......", "WW.WWWW", ".WWWRWW", "..WWWWW", ".WW.W..", "WW....."],
+    &["...W..W", ".W.WWWW", "..WWRRW", "WWWWWWW", "..WW.W.", ".W....W"],
+    &["WWW.WWW", "..WWW.W", ".RWWWRW", "..WWWWW", "WWW.W.W", "....R.R"],
+    &[".....WW", "..WWW.W", "WWW.RRW", "..WWW.W", ".....WW"],
+    &["W..W..W", ".W.W.W.", "..WWWWW", "WWWRWRW", "..WWWWW", ".W.W.W.", "W..W..W"],
+    &["..WWWWW", ".WW.W.W", "WWRRWWW", "WWRRWWW", "WWWWWWW", ".W.W.W.", "..R...R"],
 ];
 const WORD_BOSS: [u16; 4] = [0x6BAE, 0x7B6F, 0x79CF, 0x79CF];
 // armoured gunship, losing plating with each hit
@@ -100,7 +99,6 @@ const ROCK2: &[&str] = &["RRRR", "R..R", "RRRR", ".RR."];
 const ROCK1: &[&str] = &["R..R", ".RR.", "R..R", "...."];
 const HEART: &[&str] = &["RR.RR", "RRRRR", ".RRR.", "..R.."];
 const GUN: &[&str] = &["R.W.R", "R.W.R", "R.W.R", "R.W.R"];
-const STAR: &[&str] = &["..R..", "..R..", "RRRRR", ".RRR.", ".R.R."];
 const TIMES: &[&str] = &["...", "W.W", ".W.", "W.W"];
 const DIGITS: [u16; 10] = [0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7249, 0x7BEF, 0x7BCF];
 
@@ -111,7 +109,7 @@ const Y0: i32 = 40;
 const BW: usize = 82; // bytes per row, 4 pixels each
 const HT: usize = 392;
 const BAND: usize = 28;
-const MAX_DOTS: usize = 3600;
+const MAX_DOTS: usize = 2200;
 
 static mut PREV: [[u8; BW]; HT] = [[0; BW]; HT];
 static mut CUR: [[u8; BW]; BAND] = [[0; BW]; BAND];
@@ -121,13 +119,9 @@ static mut DIM: bool = false;
 static mut SHOWN: u8 = 0; // which message is on screen
 
 fn dot(_api: &Api, x: i32, y: i32, c: u16) {
-    push_dot(x, y, c == R, false);
-}
-
-fn push_dot(x: i32, y: i32, red: bool, small: bool) {
     unsafe {
         if COUNT < MAX_DOTS {
-            DOTS[COUNT] = x as u32 | (y as u32) << 10 | (red as u32) << 20 | (small as u32) << 21;
+            DOTS[COUNT] = x as u32 | (y as u32) << 10 | ((c == R) as u32) << 20;
             COUNT += 1;
         }
     }
@@ -153,14 +147,12 @@ fn present(api: &Api) {
                 continue;
             }
             let v: u8 = if d & 1 << 20 != 0 { 2 } else { 1 };
-            let small = d & 1 << 21 != 0;
-            let reach = if small { 1 } else { 2i32 };
-            for dy in -reach..=reach {
+            for dy in -2..=2i32 {
                 let r = y + dy;
                 if r < 0 || r >= BAND as i32 {
                     continue;
                 }
-                let half = if small || dy.abs() == 2 { 1 } else { 2 };
+                let half = if dy.abs() == 2 { 1 } else { 2 };
                 for px in (x - half)..=(x + half) {
                     if px >= 0 && px < (BW * 4) as i32 {
                         let shift = (px % 4) * 2;
@@ -210,19 +202,6 @@ fn art(api: &Api, a: &[&str], x: i32, y: i32) {
     }
 }
 
-// smaller, tighter dots, so a face fits in one cell
-fn fine(a: &[&str], cx: i32, cy: i32) {
-    for (v, row) in a.iter().enumerate() {
-        for (u, ch) in row.bytes().enumerate() {
-            if ch != b'.' {
-                let x = cx - (row.len() as i32 - 1) * 2 + u as i32 * 4;
-                let y = cy - (a.len() as i32 - 1) * 2 + v as i32 * 4;
-                push_dot(x, y, ch == b'R', true);
-            }
-        }
-    }
-}
-
 fn centred(api: &Api, a: &[&str], cx: i32, cy: i32) {
     art(api, a, cx - (a[0].len() as i32 - 1) * 28 / 10, cy - (a.len() as i32 - 1) * 28 / 10);
 }
@@ -239,7 +218,23 @@ fn word(api: &Api, letters: &[u16], cx: i32, y: i32) {
     }
 }
 
-fn number(api: &Api, n: u32, x: i32) {
+fn mirrored(api: &Api, a: &[&str], cx: i32, cy: i32) {
+    for (v, row) in a.iter().enumerate() {
+        let y = cy - (a.len() as i32 - 1) * 28 / 10 + v as i32 * 56 / 10;
+        for (u, ch) in row.bytes().enumerate() {
+            if ch != b'.' {
+                let c = if ch == b'W' { W } else { R };
+                let off = (6 - u as i32) * 56 / 10;
+                dot(api, cx - off, y, c);
+                if off != 0 {
+                    dot(api, cx + off, y, c);
+                }
+            }
+        }
+    }
+}
+
+fn number(api: &Api, n: u32, x: i32, y: i32) {
     let mut div = 1;
     while n / div >= 10 {
         div *= 10;
@@ -249,7 +244,7 @@ fn number(api: &Api, n: u32, x: i32) {
         let bits = DIGITS[(n / div % 10) as usize];
         for i in 0..15 {
             if bits & (1 << (14 - i)) != 0 {
-                dot(api, at + (i % 3) * 56 / 10, 46 + (i / 3) * 56 / 10, W);
+                dot(api, at + (i % 3) * 56 / 10, y + (i / 3) * 56 / 10, W);
             }
         }
         at += 22;
@@ -260,12 +255,13 @@ fn number(api: &Api, n: u32, x: i32) {
 // cell: 0 empty, 1 enemy, 2 heart, 3 multi-shot, 4..=6 rock with 1..=3 hits left, 7..=10 bomb with 1..=4
 type Row = [u8; 11];
 
-fn make(k: u32) -> Row {
+fn make(k: u32, stage: u32) -> Row {
     let mut row = [1u8; 11];
-    if k % 3 == 0 {
+    // armour is light and rare until the first boss is beaten
+    if k % if stage == 0 { 5 } else { 3 } == 0 {
         for (i, c) in row.iter_mut().enumerate() {
             if (i as u32 + k) % 7 < 2 {
-                *c = 6;
+                *c = if stage == 0 { 5 } else { 6 };
             }
         }
     }
@@ -320,7 +316,7 @@ struct Game {
 
 impl Game {
     fn new() -> Game {
-        let mut g = Game { rows: [[0; 11]; 14], len: 0, made: 0, off: 0, bullets: [None; 24], sx: 233, tx: 233, lives: 3, score: 0, multi: GUNS, multi_left: 0, tick: 0, best: 0, started: false, laser: 0, freeze: 0, streak: 0, last_hit: 0, buzz: false, booms: [(0, 0, 0); 16], next_boom: 0, lean: 0, lean_left: 0, wave: 0, bosses: 0, boss_hp: 0, boss_x: 233, boss_y: 100, boss_dir: 2, shots: [None; 12], shield: 0, banner: 0 };
+        let mut g = Game { rows: [[0; 11]; 14], len: 0, made: 0, off: 0, bullets: [None; 24], sx: 233, tx: 233, lives: 3, score: 0, multi: 1, multi_left: 0, tick: 0, best: 0, started: false, laser: 0, freeze: 0, streak: 0, last_hit: 0, buzz: false, booms: [(0, 0, 0); 16], next_boom: 0, lean: 0, lean_left: 0, wave: 0, bosses: 0, boss_hp: 0, boss_x: 233, boss_y: 100, boss_dir: 2, shots: [None; 12], shield: 0, banner: 0 };
         for _ in 0..6 {
             g.push();
         }
@@ -330,8 +326,8 @@ impl Game {
     fn push(&mut self) {
         self.rows.copy_within(0..13, 1);
         // no new ships once a boss is due: wait for the field to clear
-        if self.wave < BOSS_EVERY {
-            self.rows[0] = make(self.made);
+        if !self.boss_due() {
+            self.rows[0] = make(self.made, self.bosses);
             self.made += 1;
             self.wave += 1;
         } else {
@@ -362,13 +358,14 @@ impl Game {
         while self.len > 0 && self.rows[self.len - 1].iter().all(|&c| c == 0) {
             self.len -= 1;
         }
-        if self.boss_hp == 0 && self.wave >= BOSS_EVERY && self.len == 0 {
+        if self.boss_hp == 0 && self.boss_due() && self.len == 0 {
             self.start_boss();
         }
-        let speed = FALL + (self.score / FALL_STEP).min(FALL_EXTRA) as i32;
+        // one step faster after bosses 1, 2, 5 and 10
+        let speed = FALL + [1, 2, 5, 10].iter().filter(|&&b| self.bosses >= b).count() as i32;
         self.off += if self.boss_hp > 0 || self.freeze > 0 {
             0
-        } else if self.len < 4 && self.wave < BOSS_EVERY {
+        } else if self.len < 4 && !self.boss_due() {
             FALL_FAST
         } else {
             speed
@@ -402,7 +399,7 @@ impl Game {
         if self.multi_left > 0 {
             self.multi_left -= 1;
         } else {
-            self.multi = GUNS;
+            self.multi = self.guns();
         }
         if self.tick % 7 == 0 {
             for n in 0..self.multi {
@@ -437,18 +434,28 @@ impl Game {
         }
     }
 
+    // rows in this stage, then the boss
+    fn boss_due(&self) -> bool {
+        self.bosses < BOSS_COUNT && self.wave >= 18 + self.bosses.min(6) * 2
+    }
+
+    // one bolt at first, two once the first boss is down
+    fn guns(&self) -> i32 {
+        if self.bosses == 0 { 1 } else { 2 }
+    }
+
     fn boss_kind(&self) -> usize {
-        self.bosses as usize % BOSSES.len()
+        (self.bosses as usize).min(BOSSES.len() - 1)
     }
 
     // half width and half height in px
     fn boss_half(&self) -> (i32, i32) {
         let a = BOSSES[self.boss_kind()];
-        (a[0].len() as i32 * 28 / 10, a.len() as i32 * 28 / 10)
+        (13 * 28 / 10, a.len() as i32 * 28 / 10)
     }
 
     fn boss_max(&self) -> u32 {
-        (70 + self.bosses * 30).min(240)
+        40 + self.bosses * 12
     }
 
     fn start_boss(&mut self) {
@@ -474,33 +481,57 @@ impl Game {
             self.boss_y += 1;
             return;
         }
+        let n = self.bosses;
         let hw = self.boss_half().0;
-        self.boss_x += self.boss_dir;
-        if self.boss_x <= 80 + hw || self.boss_x >= 386 - hw {
-            self.boss_dir = -self.boss_dir;
+        let (left, right) = (80 + hw, 386 - hw);
+        match n % 4 {
+            // follows the ship
+            2 => self.boss_x = (self.boss_x + (self.sx - self.boss_x).clamp(-2, 2)).clamp(left, right),
+            // dashes, then stops
+            3 if self.tick / 30 % 2 == 0 => {}
+            kind => {
+                self.boss_x = (self.boss_x + if kind == 3 { self.boss_dir * 3 } else { self.boss_dir }).clamp(left, right);
+                if self.boss_x == left || self.boss_x == right {
+                    self.boss_dir = -self.boss_dir;
+                }
+            }
         }
-        // fires faster each time round, and faster again below half health
-        let mut every = 40 - (self.bosses * 3).min(16);
+        if n % 4 == 1 {
+            self.boss_y = 150 + ((self.tick % 80) as i32 - 40).abs() / 2; // bobs
+        }
+        // fires faster at later bosses, and faster again below half health
+        let mut every = 46 - n.min(19);
         if self.boss_hp * 2 < self.boss_max() {
             every = every * 3 / 4;
         }
         if self.tick % every == 0 {
             let y = self.boss_y + 22;
             let x = self.boss_x;
-            match self.boss_kind() {
+            let aim = ((self.sx - x) / 32).clamp(-5, 5);
+            match n % 5 {
                 0 => {
-                    self.shoot(x - 30, y, 0);
-                    self.shoot(x + 30, y, 0);
+                    self.shoot(x - 28, y, 0);
+                    self.shoot(x + 28, y, 0);
                 }
-                1 => self.shoot(x, y, ((self.sx - x) / 32).clamp(-5, 5)),
-                _ => {
+                1 => self.shoot(x, y, aim),
+                2 => {
                     for vx in [-3, 0, 3] {
                         self.shoot(x, y, vx);
                     }
                 }
+                // rain across the field
+                3 => {
+                    for k in 0..2 {
+                        self.shoot(103 + ((self.tick * 7 + k * 131) % 260) as i32, y, 0);
+                    }
+                }
+                _ => {
+                    self.shoot(x - 28, y, aim + 1);
+                    self.shoot(x + 28, y, aim - 1);
+                }
             }
         }
-        let speed = 6 + self.bosses.min(5) as i32;
+        let speed = 5 + (n / 4).min(4) as i32;
         for s in 0..self.shots.len() {
             let Some((x, y, vx)) = self.shots[s] else { continue };
             let (x, y) = (x + vx, y + speed);
@@ -535,7 +566,7 @@ impl Game {
                 self.boom(self.boss_x + dx, self.boss_y);
             }
             self.bosses += 1;
-            self.score += 100 * self.bosses.min(10);
+            self.score += BOSS_BONUS * self.bosses;
             self.lives = (self.lives + 1).min(5);
             self.wave = 0;
             self.shots = [None; 12];
@@ -577,9 +608,10 @@ impl Game {
         // combo: hits less than a second apart; every 10th gives a bonus
         self.streak = if self.tick - self.last_hit < 30 { self.streak + 1 } else { 1 };
         self.last_hit = self.tick;
-        self.score += 1;
+        let points = KILL * (self.bosses + 1);
+        self.score += points;
         if self.streak % 10 == 0 {
-            self.score += 10;
+            self.score += 10 * points;
             self.buzz = true;
         }
     }
@@ -712,11 +744,7 @@ impl Game {
         for j in 0..self.len {
             for i in 0..11 {
                 let a = match self.rows[j][i] {
-                    1 => {
-                        let face = ENEMIES[self.bosses as usize % ENEMIES.len()];
-                        fine(face, 103 + i as i32 * 26, self.row_y(j));
-                        continue;
-                    }
+                    1 => ENEMIES[self.bosses as usize % ENEMIES.len()],
                     2 => HEART,
                     3 => GUN,
                     4 => ROCK1,
@@ -731,7 +759,7 @@ impl Game {
             }
         }
         if self.boss_hp > 0 {
-            centred(api, BOSSES[self.boss_kind()], self.boss_x, self.boss_y);
+            mirrored(api, BOSSES[self.boss_kind()], self.boss_x, self.boss_y);
             // health bar
             let bars = (self.boss_hp * 20).div_ceil(self.boss_max()).min(20) as i32;
             for n in 0..bars {
@@ -781,11 +809,11 @@ impl Game {
         if self.shield / 4 % 2 == 0 {
             centred(api, ship, self.sx, 400); // blinks after a hit
         }
-        art(api, HEART, 113, 49);
-        art(api, TIMES, 149, 49);
-        number(api, self.lives, 172);
-        art(api, STAR, 243, 46);
-        number(api, self.score, 281);
+        art(api, HEART, 196, 18);
+        art(api, TIMES, 232, 18);
+        number(api, self.lives, 255, 15);
+        let digits = self.score.checked_ilog10().unwrap_or(0) as i32 + 1;
+        number(api, self.score, 233 - (digits * 22 - 6) / 2, 46);
         present(api);
         if paused {
             button(api, 108, 120, 250, 56, accent());
