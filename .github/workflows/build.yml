@@ -1,0 +1,45 @@
+name: Build CMF Battle Galactica
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: fmctools/cmf-watch-sdk
+          path: sdkrepo
+      - uses: astral-sh/setup-uv@v5
+      - name: Tools
+        run: sudo apt-get update && sudo apt-get install -y llvm
+      - name: Icon renderer
+        run: cargo install resvg --locked
+      - name: Add the game to the SDK
+        working-directory: sdkrepo
+        run: |
+          cp -r sdk/examples/vibration-lab sdk/examples/cmf-battle-galactica
+          cd sdk/examples/cmf-battle-galactica
+          rm -f src/lab.rs icon.svg
+          cp "$GITHUB_WORKSPACE/icon.svg" icon.svg
+          cp "$GITHUB_WORKSPACE/src/main.rs" src/main.rs
+          sed -i 's/vibration-lab/cmf-battle-galactica/g' Cargo.toml
+          cd ../..
+          python3 - <<'EOF'
+          p = 'Cargo.toml'
+          s = open(p).read()
+          if 'examples/*' not in s:
+              s = s.replace('members = [', 'members = [\n  "examples/cmf-battle-galactica",', 1)
+          open(p, 'w').write(s)
+          EOF
+      - name: Build
+        working-directory: sdkrepo/sdk
+        run: |
+          rustup target add thumbv7em-none-eabi
+          cd ..
+          scripts/build-app cmf-battle-galactica 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cmf-battle-galactica
+          path: sdkrepo/target/cmf-battle-galactica.wp2app
+          if-no-files-found: error

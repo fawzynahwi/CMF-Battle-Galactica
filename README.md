@@ -1,155 +1,72 @@
-# CMF Watch Pro 2 apps
+<p align="center">
+  <img src="previews/icon.png" width="128" alt="CMF Battle Galactica icon">
+</p>
 
-Community apps for the CMF Watch Pro 2, as listed in the [FMC store](https://fmc.freethinkel.dev/apps). Each app is a
-Rust crate under `apps/`, built with [cmf-watch-sdk](https://github.com/cmf-tech-community/cmf-watch-sdk). Open a pull
-request with yours; once it's merged, CI builds it and publishes it to the store.
+<h1 align="center">CMF Battle Galactica</h1>
 
-An app runs on a watch with the patched firmware and the App Loader, both on the store's
-[firmware shelf](https://fmc.freethinkel.dev/firmware). [figOS apps](#figos-apps), in `figos/`, run on a watch with
-the figOS firmware instead.
+<p align="center">A relaxing dot-matrix arcade game in white and red for the CMF Watch 3 Pro.</p>
 
-The apps are in the [store](https://fmc.freethinkel.dev/apps) and under [`apps/`](apps), each with its `store.md`.
-This README doesn't list them: a new app needs no change here. Good starting points:
-[`vibration-lab`](apps/vibration-lab) (the canvas template), [`ui-gallery`](apps/ui-gallery) (the stock
-widgets) and [`sky-hop`](apps/sky-hop) (a game).
+| Start | Playing | Resume | Leaderboard |
+|---|---|---|---|
+| <img src="previews/start.png" width="200"> | <img src="previews/playing.png" width="200"> | <img src="previews/resume.png" width="200"> | <img src="previews/leaderboard.png" width="200"> |
 
-## Make your own app
+*Previews are mockups, not captured from a watch.*
 
-You need git, [uv](https://docs.astral.sh/uv/), [Rust](https://rustup.rs) with
-`rustup target add thumbv7em-none-eabi` and `rustup component add llvm-tools`, and
-[resvg](https://github.com/linebender/resvg) for the icon. `make doctor` tells you what's missing.
+## Controls
+- **Start:** tap
+- **Move:** drag, or turn the crown (short vibration per click)
+- **Exit:** press the crown
+- **End the run:** reopen the game and tap **End run**
 
-```bash
-make new NAME=my-app        # apps/my-app, a copy of templates/native-app
-make test APP=my-app        # its host unit tests
-make sim APP=my-app         # run it in a window on your computer (canvas apps, not LVGL yet)
-make build APP=my-app       # target/my-app.wp2app
-```
+## Rules
+- Shoot a path through the grid before it reaches your ship.
+- If it reaches you, you lose a heart and the bottom four rows are cleared.
+- You start with three hearts and can hold up to five.
+- Rocks and boss blocks take more than one hit.
+- A boss shape arrives every 24 rows.
+- Ten quick hits in a row give a 10 point bonus and a buzz.
 
-The first `make` fetches cmf-watch-sdk at the commit the Makefile pins into `.sdk/wp2-apps`: the SDK crates, the
-simulator and the packaging tools all come from there, so everyone builds the same bytes.
+- Destroyed blocks burst into sparks, and the ship banks as it moves.
 
-Then write the app. [docs/app-guide.md](https://github.com/cmf-tech-community/cmf-watch-sdk/blob/main/docs/app-guide.md)
-in cmf-watch-sdk is the manual: the app model, the `Api` table, the stock look (`cmf_wp2_app::stock`), storage, the phone
-channel, budgets. The apps here are worked examples of it.
+## Power-ups
+Shoot them to use them. One of each appears every 10 rows outside boss sections.
 
-- The crate name is the package name and the store's key: 1–23 lowercase letters, digits, `-` and `_`. It can't
-  change later.
-- `icon.svg` (96×96 viewBox) is the watch menu's icon and, rendered at 288 px, the store's. Images it references are
-  resolved next to it. Style: [docs/app-icons.md](https://github.com/cmf-tech-community/cmf-watch-sdk/blob/main/docs/app-icons.md).
-- `widget-icons/NN-name.svg` (40×40 viewBox, optional, at most 16) are the icons of a columns widget card (patched
-  firmware stub 10); the build packs them behind the app, and their order in the file name is the index the app uses.
-- Build the screens from the native components in [docs/components.md](docs/components.md). LVGL directly, a canvas or
-  a font of your own is for games, watch faces and drawings; such an app says so in `store.toml` with `custom_ui`, and
-  CI turns down a new app that doesn't. A game starts with `make new NAME=my-game TEMPLATE=apps/vibration-lab`.
-- What can't be typed on the watch (an address, a token, a list) goes on a settings page on the phone: `make settings
-  APP=my-app` makes one and shows it as iOS and Android do, in the browser. You write the fields as
-  ready-made elements (`<fmc-field>`, `<fmc-list>`…), the kit does the rest: [docs/settings.md](docs/settings.md).
+| Power-up | Effect |
+|---|---|
+| Heart | One extra heart |
+| Three bars | Double, then triple fire for about 8 seconds |
+| Vertical cross | Laser for 1.5 seconds that chips the nearest block above the ship |
+| Snowflake | Freezes the grid for 5 seconds |
+| Bomb (four hits) | Clears the 5×5 area around it |
 
-### In the emulator or on a watch
+## Settings
+Tap **Settings** on the start or resume screen.
 
-The emulator comes from [cmf-watch-utils](https://github.com/arnav-kr/cmf-watch-utils), which isn't part of this
-repository: set `CMF_WATCH_UTILS` to a checkout with its `runtime/`, `fixtures/` and the stock firmware dump, and
-`STOCK_NOR` to a stock NOR image. Installing into the emulator also needs Android's `netsimd` (`WP2_NETSIMD`).
+- **Name:** turn the crown to change the marked letter, and tap `<` or `>` to move. Up to 13 letters and numbers.
+- **Accent:** tap the colour bar to cycle Red, Orange, Yellow, Green, Teal, Blue, Violet and Pink. A name ending in "Leader" follows the colour, such as Violet Leader. It replaces the red in the game; the app icon stays red.
+- **Done:** saves your choices.
 
-```bash
-make emu HCI_PORT=7000                  # stub firmware + App Loader, booted in the emulator
-make run APP=my-app HCI_PORT=7000       # build, install the loader if missing, install the app
-make list HCI_PORT=7000                 # what's installed; make remove SLOT=N HCI_PORT=7000
-make run APP=my-app ADDRESS=<watch>     # the same on your own watch (address from `make scan`)
-```
+## Saving and scores
+- Your run is saved every 3 seconds and when you exit. On return, pick **Resume**, **Restart** or **End run**.
+- Fawzy holds the top score of 5,500,000. Your best is ranked against him and four colour Leaders.
 
-Everything you install on your watch is at your own risk.
+## Build
+1. Push this folder to a GitHub repository.
+2. **Build CMF Battle Galactica** runs on every push, or start it from **Actions**.
+3. Download the `cmf-battle-galactica` artifact and unzip it to get the `.wp2app` file.
 
-### Talking to a phone
+## Release
+Push a tag such as `v5` (`git tag v5 && git push origin v5`) to publish the `.wp2app` as a GitHub release.
 
-An app can exchange short messages with a phone or a Mac (app-guide.md, section 4). On the phone side,
-[FMC Companion](https://github.com/fmctools/companion) (iOS and Android) works next to Nothing X and answers apps'
-requests for phone services: the calendar, reminders (iOS), location, weather, HTTPS requests, notifications and the
-music player (Android), a notification on the phone, storage, the phone's battery, and background jobs that refresh
-a widget while the app is closed (patched firmware stub 8, `1.0.0.73-wp2.11`, or later). The user allows each one per
-app in the companion. [docs/companion.md](docs/companion.md) lists them with what each needs and what an app can
-count on; [`crates/companion-rpc`](crates/companion-rpc) builds the requests and reads the answers, so an app never
-deals with the byte layouts in
-[docs/miniapp-rpc.md](https://github.com/fmctools/companion/blob/main/docs/miniapp-rpc.md).
-[`apps/calendar`](apps/calendar) and [`apps/reminders`](apps/reminders) use it. Never send personal data over the
-channel: anyone nearby can read it.
+## Install
+Needs the patched Watch 3 Pro firmware and a current App Loader. Install the `.wp2app` like any other app.
 
-## Publish it
+## Layout
+- `src/main.rs`: the game (speed, vibration and colours are near the top)
+- `icon.svg`: app icon
+- `.github/workflows/build.yml`: the build
+- `.github/workflows/release.yml`: tagged releases
+- `previews/`: README images
 
-Add two files next to `Cargo.toml`:
-
-`store.toml`, the listing:
-
-```toml
-name = "My App"                       # the store's title, at most 60 characters
-summary = "What it does, in one line" # at most 140
-version = "0.1.0"                     # MAJOR.MINOR.PATCH, each part at most 999
-author = "Your Name"                  # at most 60
-screenshots = ["shots/main.png"]      # optional, at most 8; png, jpeg, webp or svg, 2 MB each
-```
-
-`store.md`, the app page: Markdown, at most 8000 characters. Say what the app does, then what it needs under
-`## Requirements` (the patched firmware, the App Loader, a companion app). Links like `/firmware` point into the store.
-
-`make check` validates both. Open a pull request; [CONTRIBUTING.md](CONTRIBUTING.md) says what a review looks at.
-
-### How an update reaches the store
-
-Only through a pull request that raises the app's `version`:
-
-1. **Pull request.** CI fails if an app's files changed but its `version` didn't go up from `main` (a version never
-   goes down; a new app can start anywhere). It builds and tests every app the PR touches and attaches the packages
-   to the run as the `store-apps` artifact; try yours before asking for a review.
-   A change to `settings.html` alone needs no new version and builds nothing: FMC Companion reads that page from
-   `main` ([docs/companion.md](docs/companion.md)).
-2. **Merge to `main`.** CI publishes every app whose `version` is above the store's (or that the store hasn't got),
-   so one a failed run missed goes out with the next merge. Nothing else publishes: not a rebuild, not an SDK bump,
-   not a `store.md` edit without a new version.
-3. **The store** refuses a version lower than the one it has, and a new package under the same version. A new app
-   is listed right away; hiding or showing one is done in the store's admin, not here.
-4. **Removing an app.** Delete its folder in a pull request; the merge deletes it from the store, downloads count
-   included. Only the app's author (who added its `store.toml`) or a maintainer may: CI fails otherwise. More than one gone in one push stops CI instead (a broken checkout looks the same).
-
-The `.wp2app` header's version number is derived from `version` (`major << 20 | minor << 10 | patch`). Everything in `store.toml`, `store.md`, the icon and screenshots is the listing: a
-field or file removed here is removed from the store with the next version.
-
-## figOS apps
-
-[figOS](https://github.com/fmctools/figOS) is an alternative firmware for the Watch Pro 2. A watch with figOS takes
-figOS apps only, and a watch without it takes none. A figOS app is one C file written against figOS's
-[`tools/wasm/figos_app.h`](https://github.com/fmctools/figOS/blob/wp2/tools/wasm/figos_app.h), built to WebAssembly
-and packed as a `.wp2app` of kind `wasm`. [`figos/tally`](figos/tally) is the example.
-
-```
-figos/<id>/
-  <id>.c        FIG_APP("<id>", "Name", "RRGGBB", "icon"); then the callbacks (figos_app.h)
-  store.toml    the listing, as for any app
-  store.md      the app page; `## Requirements` says it needs the figOS firmware
-  icon.svg      the store's icon (96x96 viewBox); on the watch figOS draws FIG_ICON's artwork, else the manifest's icon
-  test.c        optional: what `make test` runs on the computer, the app's C with a fake figOS (figos/claude-limits)
-```
-
-- The id is the folder's name and the store's key: 1–15 lowercase letters, digits, `-` and `_`, and not the name of
-  an app in `apps/`. `make check` refuses anything else.
-- `make build APP=<id>` fetches figOS's `tools/wasm` at `FIGOS_REV` (the Makefile) into `.sdk/figos`, installs
-  wasi-sdk with figOS's `get-wasi-sdk.sh` (into `~/.figos-cache/wasi`, or set `WASI_SDK`), builds
-  `target/figos/<id>.wasm` with its `build.sh` (`-Wall -Werror`), refuses a module that imports anything figOS
-  doesn't have (`printf`, for one), and packs `target/<id>.wp2app`. `make test APP=<id>` does the same.
-- To try it, install the `.wasm` in figOS's simulator (`bin/figos install`, figOS's AGENTS.md, "An installable app").
-- Publishing is the same as for any app: a pull request, a version raised with every change, CI builds it and the
-  merge publishes it. The store lists it for figOS watches only.
-
-## Maintainers
-
-- **SDK bump:** change `WP2_APPS_REV` in the `Makefile`, `make build && make test`, open a PR. CI rebuilds every app
-  but publishes none; raise an app's version in the same PR to ship it rebuilt. `FIGOS_REV` (figOS's `tools/wasm`
-  for figOS apps) moves the same way.
-- **Publishing by hand:** Actions → Store → Run workflow, with the apps and a dry run (the default), which asks the
-  store what would change and saves nothing.
-- The publish job sends each package to the store's `POST /api/store/publish` with the `STORE_PUBLISH_TOKEN` secret;
-  `STORE_URL` is a repository variable. The token can only create, update or delete app listings.
-
-## License
-
-MIT. Contributions are accepted under the same license.
+## Store submission
+Run `bash submit.sh` to open a pull request on `fmctools/apps`. Raise `version` in `store.toml` for each update.
